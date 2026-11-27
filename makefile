@@ -31,6 +31,13 @@ install-tmux-plugins:
 	@echo "Instalando tmux plugins..."
 	git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 
+# Dependencias de Neovim que no instala lazy/mason (van a ~/.local/bin)
+#  - tree-sitter: lo necesita nvim-treesitter (rama main) para compilar parsers
+#  - claude-agent-acp: adaptador ACP para que CodeCompanion hable con Claude Code
+install-nvim-deps:
+	@echo "Instalando dependencias de Neovim..."
+	npm i -g --prefix ~/.local --allow-scripts=tree-sitter-cli tree-sitter-cli @agentclientprotocol/claude-agent-acp
+
 # Enlazar configuraciones con ln (de forma individual)
 link-config-nvim:
 	@echo "Enlazando configuración de Neovim..."
@@ -67,7 +74,7 @@ clean:
 	rm -f $(HOME)/.tmux.conf $(HOME)/.doom.d
 
 # Regenerar todo (instalar paquetes, configurar y enlazar archivos)
-all: install-packages install-tmux-plugins link-config-nvim link-config-fish link-config-tmux link-config-kitty link-config-waybar link-config-hypr
+all: install-packages install-tmux-plugins install-nvim-deps link-config-nvim link-config-fish link-config-tmux link-config-kitty link-config-waybar link-config-hypr
 
 # Solo configurar y enlazar los archivos
 link: link-config-nvim link-config-fish link-config-tmux link-config-kitty link-config-waybar link-config-hypr
@@ -81,4 +88,4 @@ waybar: link-config-waybar
 hypr: link-config-hypr
 doom: link-config-doom
 
-.PHONY: install-packages install-tmux-plugins link-config-nvim link-config-fish link-config-tmux link-config-kitty link-config-waybar link-config-hypr clean all link nvim fish tmux kitty waybar hypr
+.PHONY: install-packages install-tmux-plugins install-nvim-deps link-config-nvim link-config-fish link-config-tmux link-config-kitty link-config-waybar link-config-hypr clean all link nvim fish tmux kitty waybar hypr
