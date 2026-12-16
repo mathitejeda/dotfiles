@@ -149,6 +149,15 @@ return {
 		keys = {
 			{ "<leader>gg", function() Snacks.lazygit() end, desc = "Lazygit" },
 			{ "<leader>lg", function() Snacks.lazygit() end, desc = "Lazygit" },
+			{
+				"<leader>hg",
+				function()
+					Snacks.terminal.open({ vim.fn.stdpath("config") .. "/bin/gohelp" }, {
+						win = { position = "float", width = 0.9, height = 0.9, border = "rounded", title = " Go " },
+					})
+				end,
+				desc = "Go: ejemplos y documentación",
+			},
 			{ "<leader>hm", function() Snacks.notifier.show_history() end, desc = "Historial de mensajes" },
 		},
 		init = function()

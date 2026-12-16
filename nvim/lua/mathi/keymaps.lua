@@ -48,7 +48,8 @@ map("n", "<leader>sr", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]], {
 -- Ventanas: H/J/K/L para moverse, SPC w para el resto (como Doom)
 map("n", "H", "<C-w>h", { desc = "Ventana izquierda" })
 map("n", "J", "<C-w>j", { desc = "Ventana abajo" })
-map("n", "K", "<C-w>k", { desc = "Ventana arriba" })
+-- K también sale al panel de tmux de arriba, porque con LSP C-k pasa a ser el hover
+map("n", "K", "<cmd>TmuxNavigateUp<cr>", { desc = "Ventana / panel arriba" })
 map("n", "L", "<C-w>l", { desc = "Ventana derecha" })
 map("n", "<leader>wh", "<C-w>s", { desc = "Split horizontal" })
 map("n", "<leader>wv", "<C-w>v", { desc = "Split vertical" })
@@ -67,7 +68,19 @@ map("n", "<leader>qq", "<cmd>qa<cr>", { desc = "Salir" })
 map("n", "<leader>qQ", "<cmd>qa!<cr>", { desc = "Salir sin guardar" })
 
 -- Código / LSP (los defaults de 0.11+: grn renombrar, gra acciones, grr referencias, gri implementación)
-map("n", "gh", vim.lsp.buf.hover, { desc = "Hover (K está en ventanas)" })
+local function hover() vim.lsp.buf.hover({ border = "rounded" }) end
+map("n", "gh", hover, { desc = "Documentación (hover)" })
+-- C-k: documentación de lo que está bajo el cursor (otra vez C-k entra al float, q lo cierra).
+-- Solo en buffers con LSP; en el resto sigue siendo TmuxNavigateUp (plugins/editor.lua).
+vim.api.nvim_create_autocmd("LspAttach", {
+	group = vim.api.nvim_create_augroup("mathi-lsp-hover", { clear = true }),
+	callback = function(ev)
+		local client = vim.lsp.get_client_by_id(ev.data.client_id)
+		if client and client:supports_method("textDocument/hover") then
+			map("n", "<C-k>", hover, { buffer = ev.buf, desc = "Documentación (hover)" })
+		end
+	end,
+})
 map("n", "<leader>ca", vim.lsp.buf.code_action, { desc = "Acciones de código" })
 map("n", "<leader>cr", vim.lsp.buf.rename, { desc = "Renombrar" })
 map("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Diagnóstico de la línea" })

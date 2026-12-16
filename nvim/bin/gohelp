@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Ayuda de Go en un selector: ejemplos de gobyexample.com + `go doc` de la librería estándar.
+# Se abre con SPC h g en nvim o prefix G en tmux. Enter abre en el pager, Esc sale.
+set -uo pipefail
+
+base=https://raw.githubusercontent.com/mmcgrana/gobyexample/master
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/gohelp"
+export SHELL=/bin/bash # fzf ejecuta preview y binds con $SHELL
+
+# Descarga a la caché solo si todavía no está; falla sin dejar archivos a medias
+fetch() {
+	local out="$cache/$1"
+	[[ -s $out ]] && return 0
+	mkdir -p "$(dirname "$out")"
+	local tmp
+	tmp=$(mktemp "$out.XXXXXX") || return 1
+	if curl -fsSL -m 10 "$base/$1" -o "$tmp" 2>/dev/null; then
+		mv "$tmp" "$out"
+	else
+		rm -f "$tmp"
+		return 1
+	fi
+}
+
+# "If/Else" -> if-else, "Exec'ing Processes" -> execing-processes (igual que el generador del sitio)
+slug() {
+	local s="${1,,}"
+	s="${s//[ \/]/-}"
+	s="${s//\'/}"
+	sed -E 's/-{2,}/-/g' <<<"$s"
+}
+
+show() {
+	local kind="${1%%$'\t'*}" name="${1#*$'\t'}"
+	if [[ $kind == doc ]]; then
+		go doc -all "$name"
+		return
+	fi
+	local id found=
+	id=$(slug "$name")
+	for f in "$id.go" main_test.go "$id.sh"; do
+		[[ $f == main_test.go && -n $found ]] && continue
+		if fetch "examples/$id/$f"; then
+			[[ $f == *.sh ]] && printf '\n// ---- Cómo se ejecuta y qué imprime ----\n\n'
+			cat "$cache/examples/$id/$f"
+			found=1
+		fi
+	done
+	[[ -n $found ]] || echo "// No se pudo descargar \"$name\" (¿hay conexión?)"
+}
+
+list() {
+	if fetch examples.txt; then
+		grep -vE '^(#|$)' "$cache/examples.txt" | sed 's/^/ejemplo\t/'
+	fi
+	go list std | grep -vE '(^|/)(internal|vendor)(/|$)' | sed 's/^/doc\t/'
+}
+
+case "${1:-}" in
+--list) list ;;
+--show) show "$2" | bat -l go --style=plain --color=always --paging=never ;;
+--page) show "$2" | bat -l go --style=plain --color=always --paging=always --pager='less -R' ;;
+*)
+	self=$(printf '%q' "$(realpath "$0")")
+	list | fzf --delimiter='\t' --layout=reverse --prompt='Go > ' \
+		--header='Enter: abrir · C-d/C-u: mover la vista previa · Esc: salir' \
+		--preview="$self --show {}" --preview-window='right,65%,wrap' \
+		--bind="enter:execute($self --page {})" \
+		--bind='ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up'
+	exit 0 # salir con Esc no es un error
+	;;
+esac
